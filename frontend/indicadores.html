@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indicadores - Sistema Hospitalar</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>Sistema Hospitalar</h1><nav><a href="index.html">Início</a><a href="pacientes.html">Pacientes</a><a href="profissionais.html">Profissionais</a><a href="consultas.html">Consultas</a><a href="internacoes.html">Internações</a><a href="quartos.html">Quartos</a><a href="historico.html">Histórico</a><a href="indicadores.html" class=ativo>Indicadores</a></nav></header>
+<main>
+<h2>Indicadores</h2>
+<div id="mensagem" class="alerta oculto" role="alert"></div>
+<section class="card">
+<form id="form-periodo">
+<label>De<input type="date" id="inicio" required></label>
+<label>Até<input type="date" id="fim" required></label>
+<div class="acoes"><button type="submit">Atualizar indicadores</button></div>
+</form>
+</section>
+<div class="painel">
+<div class="card"><strong id="total-realizadas">—</strong>Consultas realizadas no período</div>
+<div class="card"><strong id="total-rotina">—</strong>De rotina</div>
+<div class="card"><strong id="total-especializada">—</strong>Especializadas</div>
+</div>
+<section class="card">
+<h3>Consultas realizadas por dia</h3>
+<table><thead><tr><th>Data</th><th>Consultas realizadas</th></tr></thead><tbody id="por-dia"><tr><td colspan="2">Carregando...</td></tr></tbody></table>
+</section>
+<section class="card">
+<h3>Atendimentos por modalidade</h3>
+<p class="nota">Atendimentos do período, sem contar os cancelados.</p>
+<div id="por-modalidade" class="barras">Carregando...</div>
+</section>
+<section class="card">
+<h3>Atendimentos por profissional</h3>
+<p class="nota">Atendimentos do período, sem contar os cancelados.</p>
+<table><thead><tr><th>Profissional</th><th>Categoria</th><th>Rotina</th><th>Especializada</th><th>Emergência</th><th>Cirurgia</th><th>Total</th></tr></thead><tbody id="por-profissional"><tr><td colspan="7">Carregando...</td></tr></tbody></table>
+</section>
+</main>
+<script src="indicadores.js"></script>
+</body>
+</html>

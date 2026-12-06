@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><h1>Sistema Hospitalar</h1><nav><a href="index.html">Início</a><a href="pacientes.html">Pacientes</a><a href="profissionais.html">Profissionais</a><a href="consultas.html" class=ativo>Consultas</a><a href="internacoes.html">Internações</a><a href="quartos.html">Quartos</a><a href="historico.html">Histórico</a></nav></header>
+<header><h1>Sistema Hospitalar</h1><nav><a href="index.html">Início</a><a href="pacientes.html">Pacientes</a><a href="profissionais.html">Profissionais</a><a href="consultas.html" class=ativo>Consultas</a><a href="internacoes.html">Internações</a><a href="quartos.html">Quartos</a><a href="historico.html">Histórico</a><a href="indicadores.html">Indicadores</a></nav></header>
 <main>
 <h2>Agendar atendimento</h2>
 <div id="mensagem" class="alerta oculto" role="alert"></div>
@@ -35,7 +35,30 @@
 <h3>Atendimentos agendados</h3>
 <table><thead><tr><th>Tipo</th><th>Paciente</th><th>Profissional</th><th>Data</th><th>Horário</th><th>Detalhe</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="lista"><tr><td colspan="8">Carregando...</td></tr></tbody></table>
 </section>
+<h2>Filtrar atendimentos</h2>
+<div id="f-mensagem" class="alerta oculto" role="alert"></div>
+<section class="card">
+<form id="form-filtros">
+<label>Paciente<select id="f-paciente"><option value="">Todos</option></select></label>
+<label>Profissional<select id="f-profissional"><option value="">Todos</option></select></label>
+<label>Modalidade<select id="f-modalidade"><option value="">Todas</option><option value="ROTINA,ESPECIALIZADA">Consultas (rotina e especializada)</option><option value="ROTINA">Consulta de rotina</option><option value="ESPECIALIZADA">Consulta especializada</option><option value="EMERGENCIA">Emergência</option><option value="CIRURGIA">Cirurgia</option></select></label>
+<label>Situação<select id="f-situacao"><option value="">Todas</option><optgroup label="Consulta"><option>AGENDADA</option><option>CONFIRMADA</option><option>EM_ATENDIMENTO</option><option>CONCLUIDA</option><option>CANCELADA</option><option>NAO_COMPARECEU</option></optgroup><optgroup label="Emergência"><option>AGUARDANDO</option><option>INICIADO</option></optgroup><optgroup label="Cirurgia"><option>AGENDADO</option><option>EM_ANDAMENTO</option><option>CANCELADO</option></optgroup><optgroup label="Emergência e cirurgia"><option>CONCLUIDO</option></optgroup></select></label>
+<label>De<input type="date" id="f-inicio"></label>
+<label>Até<input type="date" id="f-fim"></label>
+<div class="acoes"><button type="submit">Filtrar</button> <button type="reset" class="sec">Limpar filtros</button></div>
+</form>
+</section>
+<section class="card">
+<h3 id="f-titulo">Resultado</h3>
+<table><thead><tr><th>Modalidade</th><th>Paciente</th><th>Profissional</th><th>Data</th><th>Horário</th><th>Detalhe</th><th>Situação</th></tr></thead><tbody id="f-lista"><tr><td colspan="7">Carregando...</td></tr></tbody></table>
+</section>
+<section class="card">
+<h3>Fila de emergências por prioridade</h3>
+<form id="form-fila"><label>Situação<select id="f-fila-situacao"><option value="AGUARDANDO">Aguardando avaliação</option><option value="INICIADO">Em atendimento</option><option value="CONCLUIDO">Concluídas</option><option value="">Todas</option></select></label></form>
+<table><thead><tr><th>Prioridade</th><th>Paciente</th><th>Profissional</th><th>Chegada</th><th>Queixa</th><th>Situação</th></tr></thead><tbody id="f-fila"><tr><td colspan="6">Carregando...</td></tr></tbody></table>
+</section>
 </main>
 <script src="agendamento.js"></script>
+<script src="filtros.js"></script>
 </body>
 </html>

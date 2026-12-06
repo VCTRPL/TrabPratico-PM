@@ -11,6 +11,7 @@ import br.pucminas.hospital.model.AtendimentoEmergencia;
 import br.pucminas.hospital.model.Consulta;
 import br.pucminas.hospital.model.ConsultaEspecializada;
 import br.pucminas.hospital.model.ConsultaRotina;
+import br.pucminas.hospital.model.Modalidade;
 import br.pucminas.hospital.model.Paciente;
 import br.pucminas.hospital.model.ProfissionalSaude;
 import br.pucminas.hospital.model.SituacaoConsulta;
@@ -24,7 +25,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Locale;
+import java.util.function.Predicate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,16 +37,19 @@ public class ConsultaService {
     private final PacienteRepository pacientes;
     private final ProfissionalSaudeRepository profissionais;
     private final VerificadorDeAgenda agenda;
+    private final FiltroDeAtendimentos filtro;
 
     public ConsultaService(
             AtendimentoRepository atendimentos,
             PacienteRepository pacientes,
             ProfissionalSaudeRepository profissionais,
-            VerificadorDeAgenda agenda) {
+            VerificadorDeAgenda agenda,
+            FiltroDeAtendimentos filtro) {
         this.atendimentos = atendimentos;
         this.pacientes = pacientes;
         this.profissionais = profissionais;
         this.agenda = agenda;
+        this.filtro = filtro;
     }
 
     /**
@@ -79,15 +83,25 @@ public class ConsultaService {
     @Transactional(readOnly = true)
     public List<ConsultaResponse> listar(
             TipoConsulta tipo, String situacao, Long pacienteId, Long profissionalId, LocalDate data) {
-        String situacaoBuscada = situacao == null ? null : situacao.trim().toUpperCase(Locale.ROOT);
-        return atendimentos.listarConsultasEEmergencias().stream()
-                .map(ConsultaResponse::de)
-                .filter(consulta -> tipo == null || consulta.tipo() == tipo)
-                .filter(consulta -> situacaoBuscada == null || situacaoBuscada.equals(consulta.situacao()))
-                .filter(consulta -> pacienteId == null || consulta.pacienteId().equals(pacienteId))
-                .filter(consulta -> profissionalId == null || consulta.profissionalId().equals(profissionalId))
-                .filter(consulta -> data == null || consulta.data().equals(data))
-                .toList();
+        // Procedimentos cirúrgicos têm endpoint próprio; aqui entram só consultas e emergências.
+        Predicate<Atendimento> criterio = CriteriosDeAtendimento.daModalidade(
+                Modalidade.ROTINA, Modalidade.ESPECIALIZADA, Modalidade.EMERGENCIA);
+        if (tipo != null) {
+            criterio = criterio.and(CriteriosDeAtendimento.daModalidade(Modalidade.de(tipo)));
+        }
+        if (situacao != null && !situacao.isBlank()) {
+            criterio = criterio.and(CriteriosDeAtendimento.naSituacao(situacao));
+        }
+        if (pacienteId != null) {
+            criterio = criterio.and(CriteriosDeAtendimento.doPaciente(pacienteId));
+        }
+        if (profissionalId != null) {
+            criterio = criterio.and(CriteriosDeAtendimento.doProfissional(profissionalId));
+        }
+        if (data != null) {
+            criterio = criterio.and(CriteriosDeAtendimento.noPeriodo(data, data));
+        }
+        return filtro.filtrar(criterio, ConsultaResponse::de);
     }
 
     @Transactional(readOnly = true)
