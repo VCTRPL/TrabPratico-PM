@@ -9,3 +9,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .painel{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}.painel a{text-decoration:none;color:inherit}.painel .card{text-align:center}.painel strong{display:block;font-size:28px;color:#0b5394}
 h3{margin:0 0 12px;font-size:16px;color:#0b5394}.oculto{display:none!important}
 .alerta{border-radius:6px;padding:12px 16px;margin-bottom:20px;font-size:14px}.alerta ul{margin:6px 0 0;padding-left:20px}.alerta.erro{background:#fde8e8;color:#991b1b;border:1px solid #f5b5b5}.alerta.sucesso{background:#e7f6ec;color:#166534;border:1px solid #a7dcb8}
+.painel{margin-bottom:20px}.nota{margin:-4px 0 12px;font-size:13px;color:#64748b}
+.barras{display:grid;gap:10px}.barra{display:grid;grid-template-columns:130px 1fr 48px;align-items:center;gap:10px;font-size:14px}.barra .trilho{background:#e8eef5;border-radius:4px;height:18px;overflow:hidden}.barra .preenchido{background:#0b5394;height:100%}.barra strong{text-align:right}
+.prioridade{font-weight:bold}.prioridade.CRITICA{color:#991b1b}.prioridade.ALTA{color:#c2410c}.prioridade.MODERADA{color:#a16207}.prioridade.BAIXA{color:#166534}

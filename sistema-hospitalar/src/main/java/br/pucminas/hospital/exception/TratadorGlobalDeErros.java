@@ -13,12 +13,27 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+/**
+ * Converte as exceções da API em respostas HTTP no formato {@link ErroResponse}, sempre com o campo
+ * {@code mensagem}:
+ * <ul>
+ *   <li>400: corpo inválido, campo obrigatório ausente, parâmetro ausente ou com valor inválido,
+ *       {@link IllegalArgumentException};</li>
+ *   <li>404: {@link RecursoNaoEncontradoException};</li>
+ *   <li>409: {@link ConflitoException} e subclasses, como {@link AtendimentoIndisponivelException}
+ *       (horário ocupado);</li>
+ *   <li>422: {@link RegraNegocioException} e subclasses, como {@link ProfissionalIncompativelException};</li>
+ *   <li>500: qualquer outro erro, sem expor detalhes internos.</li>
+ * </ul>
+ * Novas exceções de domínio só precisam herdar de uma dessas classes para ganhar a resposta certa.
+ */
 @RestControllerAdvice
 public class TratadorGlobalDeErros extends ResponseEntityExceptionHandler {
 
@@ -37,6 +52,11 @@ public class TratadorGlobalDeErros extends ResponseEntityExceptionHandler {
     @ExceptionHandler(RegraNegocioException.class)
     public ResponseEntity<ErroResponse> tratarRegraNegocio(RegraNegocioException ex) {
         return resposta(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErroResponse> tratarArgumentoInvalido(IllegalArgumentException ex) {
+        return resposta(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -64,6 +84,14 @@ public class TratadorGlobalDeErros extends ResponseEntityExceptionHandler {
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         return ResponseEntity.status(status)
                 .body(ErroResponse.de(status.value(), "Corpo da requisição inválido ou com valores não reconhecidos."));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestParameter(
+            MissingServletRequestParameterException ex, HttpHeaders headers, HttpStatusCode status,
+            WebRequest request) {
+        return ResponseEntity.status(status)
+                .body(ErroResponse.de(status.value(), "O parâmetro '" + ex.getParameterName() + "' é obrigatório."));
     }
 
     @Override
