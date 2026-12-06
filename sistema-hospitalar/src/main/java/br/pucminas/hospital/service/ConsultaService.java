@@ -4,7 +4,6 @@ import br.pucminas.hospital.dto.ConsultaRequest;
 import br.pucminas.hospital.dto.ConsultaResponse;
 import br.pucminas.hospital.dto.ReagendamentoRequest;
 import br.pucminas.hospital.dto.SituacaoRequest;
-import br.pucminas.hospital.exception.ConflitoException;
 import br.pucminas.hospital.exception.RecursoNaoEncontradoException;
 import br.pucminas.hospital.exception.RegraNegocioException;
 import br.pucminas.hospital.model.Atendimento;
@@ -36,13 +35,13 @@ public class ConsultaService {
     private final AtendimentoRepository atendimentos;
     private final PacienteRepository pacientes;
     private final ProfissionalSaudeRepository profissionais;
-    private final AgendaProfissional agenda;
+    private final VerificadorDeAgenda agenda;
 
     public ConsultaService(
             AtendimentoRepository atendimentos,
             PacienteRepository pacientes,
             ProfissionalSaudeRepository profissionais,
-            AgendaProfissional agenda) {
+            VerificadorDeAgenda agenda) {
         this.atendimentos = atendimentos;
         this.pacientes = pacientes;
         this.profissionais = profissionais;
@@ -51,7 +50,7 @@ public class ConsultaService {
 
     /**
      * RN2: exige paciente e profissional existentes. As regras de cada tipo são checadas por
-     * {@link Atendimento#validar()} na criação; depois, RN3 garante que o profissional está livre no horário.
+     * {@link Atendimento#validar()} na criação; depois a agenda confere se profissional e paciente estão livres.
      */
     public ConsultaResponse criar(ConsultaRequest dados) {
         Paciente paciente = pacientes.findById(dados.pacienteId())
@@ -63,7 +62,7 @@ public class ConsultaService {
 
         Atendimento atendimento = instanciar(dados, paciente, profissional);
 
-        exigirAgendaLivre(profissional.getId(), atendimento.getData(), atendimento.getHorario());
+        agenda.exigirDisponibilidade(atendimento);
         return ConsultaResponse.de(atendimentos.save(atendimento));
     }
 
@@ -72,8 +71,8 @@ public class ConsultaService {
         if (!(obter(id) instanceof Consulta consulta)) {
             throw new RegraNegocioException("Apenas consultas podem ser reagendadas.");
         }
-        exigirAgendaLivre(consulta.getProfissional().getId(), dados.data(), dados.horario());
         consulta.reagendar(dados.data(), dados.horario());
+        agenda.exigirDisponibilidade(consulta);
         return ConsultaResponse.de(consulta);
     }
 
@@ -120,12 +119,6 @@ public class ConsultaService {
             throw new RegraNegocioException("Observações médicas só são registradas em consultas.");
         }
         consulta.registrarObservacoes(observacoes);
-    }
-
-    private void exigirAgendaLivre(Long profissionalId, LocalDate data, LocalTime horario) {
-        if (!agenda.estaLivre(profissionalId, data, horario)) {
-            throw new ConflitoException("O profissional já possui um atendimento neste horário.");
-        }
     }
 
     private Atendimento instanciar(ConsultaRequest d, Paciente paciente, ProfissionalSaude profissional) {

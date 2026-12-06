@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
+/** {@code salaId} e {@code salaNome} ficam nulos quando o procedimento não tem sala reservada. */
 public record ProcedimentoResponse(
         Long id,
         Long cirurgiaoId,
@@ -22,7 +23,9 @@ public record ProcedimentoResponse(
         LocalDateTime inicioPrevisto,
         LocalDateTime terminoPrevisto,
         LocalDateTime inicioEfetivo,
-        LocalDateTime terminoEfetivo) {
+        LocalDateTime terminoEfetivo,
+        Long salaId,
+        String salaNome) {
 
     public static ProcedimentoResponse de(ProcedimentoCirurgico procedimento) {
         return new ProcedimentoResponse(
@@ -41,6 +44,8 @@ public record ProcedimentoResponse(
                 procedimento.getInicioPrevisto(),
                 procedimento.getTerminoPrevisto(),
                 procedimento.getInicioEfetivo(),
-                procedimento.getTerminoEfetivo());
+                procedimento.getTerminoEfetivo(),
+                procedimento.getSala() == null ? null : procedimento.getSala().getId(),
+                procedimento.getSala() == null ? null : procedimento.getSala().getNome());
     }
 }

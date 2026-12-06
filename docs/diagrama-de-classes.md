@@ -119,6 +119,10 @@ classDiagram
         REALIZADA
         CANCELADA
     }
+    class SalaCirurgica {
+        -Long id
+        -String nome
+    }
     class SituacaoQuarto {
         <<enumeration>>
         DISPONIVEL
@@ -147,11 +151,14 @@ classDiagram
     Atendimento "0..*" --> "1" ProfissionalSaude : realizado por
     Cirurgiao "1" --> "0..*" ProcedimentoCirurgico : realiza
     ProcedimentoCirurgico --> StatusProcedimento
+    ProcedimentoCirurgico "0..*" --> "0..1" SalaCirurgica : reserva
 ```
 
 ## Regras de negócio refletidas no modelo
 
 - Consulta exige paciente e profissional responsável (RN2); o profissional não pode ter dois atendimentos no mesmo horário (RN3, verificada pela interface `AgendaProfissional` da camada Service).
+- Agendamento: cada `Atendimento` ocupa o período [início, fim) — 30 minutos na consulta, até o término previsto (ou 2 horas) na cirurgia. O `VerificadorDeAgenda` impede que o profissional, o paciente ou a `SalaCirurgica` tenham dois atendimentos sobrepostos e lança `AtendimentoIndisponivelException` (409). Atendimentos cancelados liberam o horário.
+- A especialidade pedida tem que bater com a área do profissional (consulta especializada e tipo de cirurgia), e só o `Cirurgiao` é habilitado para cirurgia; caso contrário é lançada `ProfissionalIncompativelException` (422).
 - Internação exige paciente e quarto disponível (RN4); o quarto não ultrapassa `capacidadeMaxima` (RN5, validada em `temVaga`). Só a `Internacao` ocupa ou libera vaga do `Quarto`, e a situação do quarto é recalculada a cada mudança. Um paciente não tem duas internações ativas ao mesmo tempo.
 - `ProcedimentoCirurgico` herda de `Atendimento` e só é realizado por `Cirurgiao`. O status segue AGENDADO → EM_ANDAMENTO → CONCLUIDO; não é possível concluir um procedimento que não foi iniciado, nem cancelar um já concluído.
 - `HistoricoMedico` consolida consultas e internações do paciente (RN1 e RN6).

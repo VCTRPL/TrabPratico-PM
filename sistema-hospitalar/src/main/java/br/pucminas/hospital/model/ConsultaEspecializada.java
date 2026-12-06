@@ -1,5 +1,6 @@
 package br.pucminas.hospital.model;
 
+import br.pucminas.hospital.exception.ProfissionalIncompativelException;
 import br.pucminas.hospital.exception.RegraNegocioException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -33,7 +34,7 @@ public class ConsultaEspecializada extends Consulta {
             throw new RegraNegocioException("A consulta especializada exige a especialidade.");
         }
         if (!(getProfissional() instanceof MedicoEspecialista) || !getProfissional().atuaNaArea(especialidade)) {
-            throw new RegraNegocioException("A área do profissional (" + getProfissional().getAreaAtuacao()
+            throw new ProfissionalIncompativelException("A área do profissional (" + getProfissional().getAreaAtuacao()
                     + ") não é compatível com a especialidade da consulta (" + especialidade + ").");
         }
     }
