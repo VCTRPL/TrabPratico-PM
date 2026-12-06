@@ -11,7 +11,9 @@ import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 /**
@@ -24,6 +26,9 @@ import java.time.LocalTime;
 @Entity
 @Inheritance(strategy = InheritanceType.JOINED)
 public abstract class Atendimento {
+
+    /** Tempo reservado na agenda quando o tipo de atendimento não informa o término. */
+    public static final Duration DURACAO_PADRAO = Duration.ofMinutes(30);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -68,6 +73,27 @@ public abstract class Atendimento {
     /** Indica se o atendimento ainda reserva o horário do profissional. Um atendimento cancelado libera a agenda. */
     public boolean ocupaAgenda() {
         return true;
+    }
+
+    public LocalDateTime getInicio() {
+        return LocalDateTime.of(data, horario);
+    }
+
+    /** Fim do período reservado na agenda. Os tipos que conhecem o término sobrescrevem este método. */
+    public LocalDateTime getFim() {
+        return getInicio().plus(DURACAO_PADRAO);
+    }
+
+    /**
+     * Indica se este atendimento ocupa algum instante do período [inicio, fim). Períodos que apenas se
+     * encostam (um termina quando o outro começa) não se chocam, e atendimentos cancelados nunca conflitam.
+     */
+    public boolean conflitaCom(LocalDateTime inicio, LocalDateTime fim) {
+        return ocupaAgenda() && getInicio().isBefore(fim) && inicio.isBefore(getFim());
+    }
+
+    public boolean ocupaOInstante(LocalDateTime instante) {
+        return ocupaAgenda() && !instante.isBefore(getInicio()) && instante.isBefore(getFim());
     }
 
     protected void remarcar(LocalDate novaData, LocalTime novoHorario) {

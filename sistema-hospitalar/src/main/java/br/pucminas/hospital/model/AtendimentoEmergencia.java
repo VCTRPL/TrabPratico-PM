@@ -6,6 +6,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 /** Atendimento de emergência, classificado por prioridade e com o ciclo AGUARDANDO → INICIADO → CONCLUIDO. */
@@ -48,6 +49,15 @@ public class AtendimentoEmergencia extends Atendimento {
         if (prioridade == null) {
             throw new RegraNegocioException("O atendimento de emergência exige uma prioridade.");
         }
+    }
+
+    /**
+     * A emergência não tem hora marcada: ocupa só o minuto em que foi registrada, para que a fila de
+     * emergências do mesmo profissional continue podendo receber novos registros.
+     */
+    @Override
+    public LocalDateTime getFim() {
+        return getInicio().plusMinutes(1);
     }
 
     public void alterarSituacao(SituacaoEmergencia nova) {

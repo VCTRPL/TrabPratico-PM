@@ -26,6 +26,18 @@ cd sistema-hospitalar
 mvn spring-boot:run
 ```
 
+Com a API no ar, a tela de agendamento (`frontend/consultas.html`) já consome os endpoints. Os principais são:
+
+| Método | Rota | Uso |
+|---|---|---|
+| POST | `/consultas` | Agenda consulta de rotina, especializada ou emergência |
+| PATCH | `/consultas/{id}/situacao` | Altera a situação (ex.: `CANCELADA`, que libera o horário) |
+| POST | `/profissionais/{id}/procedimentos` | Agenda cirurgia com o cirurgião, opcionalmente reservando uma sala (`salaId`) |
+| POST / GET | `/salas-cirurgicas` | Cadastra e lista salas cirúrgicas |
+| GET | `/profissionais?data=&horario=` | Lista os profissionais livres no horário |
+
+Conflitos de horário (profissional, paciente ou sala) retornam 409 e profissional incompatível com a especialidade ou modalidade retorna 422, sempre com o campo `mensagem` explicando o motivo.
+
 ## Integrantes
 
 - Victor Reis Silva de Paula

@@ -1,10 +1,15 @@
 package br.pucminas.hospital.model;
 
+import br.pucminas.hospital.exception.ProfissionalIncompativelException;
 import br.pucminas.hospital.exception.RegraNegocioException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -16,6 +21,9 @@ import java.time.LocalTime;
  */
 @Entity
 public class ProcedimentoCirurgico extends Atendimento {
+
+    /** Período reservado na agenda e na sala quando o término previsto não é informado. */
+    public static final Duration DURACAO_PADRAO_CIRURGIA = Duration.ofHours(2);
 
     @Column(nullable = false, length = 1000)
     private String descricao;
@@ -39,6 +47,10 @@ public class ProcedimentoCirurgico extends Atendimento {
     @Column(nullable = false)
     private StatusProcedimento status;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sala_id")
+    private SalaCirurgica sala;
+
     protected ProcedimentoCirurgico() {
     }
 
@@ -50,8 +62,10 @@ public class ProcedimentoCirurgico extends Atendimento {
             LocalDateTime terminoPrevisto,
             String descricao,
             String tipoCirurgia,
-            String observacoesPreOperatorias) {
+            String observacoesPreOperatorias,
+            SalaCirurgica sala) {
         super(paciente, cirurgiao, dataPrevista, horarioPrevisto);
+        this.sala = sala;
         this.descricao = textoOuNulo(descricao);
         this.tipoCirurgia = textoOuNulo(tipoCirurgia);
         this.observacoesPreOperatorias = textoOuNulo(observacoesPreOperatorias);
@@ -68,6 +82,10 @@ public class ProcedimentoCirurgico extends Atendimento {
         if (tipoCirurgia == null) {
             throw new RegraNegocioException("O procedimento cirúrgico exige o tipo de cirurgia.");
         }
+        if (!getProfissional().atuaNaArea(tipoCirurgia)) {
+            throw new ProfissionalIncompativelException("O tipo de cirurgia (" + tipoCirurgia
+                    + ") não corresponde à área cirúrgica do profissional (" + getProfissional().getAreaAtuacao() + ").");
+        }
         if (terminoPrevisto != null && !terminoPrevisto.isAfter(getInicioPrevisto())) {
             throw new RegraNegocioException("O término previsto deve ser posterior ao início previsto.");
         }
@@ -76,6 +94,11 @@ public class ProcedimentoCirurgico extends Atendimento {
     @Override
     public boolean ocupaAgenda() {
         return status != StatusProcedimento.CANCELADO;
+    }
+
+    @Override
+    public LocalDateTime getFim() {
+        return terminoPrevisto != null ? terminoPrevisto : getInicio().plus(DURACAO_PADRAO_CIRURGIA);
     }
 
     public void iniciar(LocalDateTime momento) {
@@ -138,6 +161,10 @@ public class ProcedimentoCirurgico extends Atendimento {
 
     public LocalDateTime getTerminoEfetivo() {
         return terminoEfetivo;
+    }
+
+    public SalaCirurgica getSala() {
+        return sala;
     }
 
     public StatusProcedimento getStatus() {

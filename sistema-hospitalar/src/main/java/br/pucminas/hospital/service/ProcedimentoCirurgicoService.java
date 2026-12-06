@@ -2,16 +2,19 @@ package br.pucminas.hospital.service;
 
 import br.pucminas.hospital.dto.ProcedimentoRequest;
 import br.pucminas.hospital.dto.ProcedimentoResponse;
-import br.pucminas.hospital.exception.ConflitoException;
+import br.pucminas.hospital.exception.ProfissionalIncompativelException;
 import br.pucminas.hospital.exception.RecursoNaoEncontradoException;
 import br.pucminas.hospital.exception.RegraNegocioException;
 import br.pucminas.hospital.model.Cirurgiao;
 import br.pucminas.hospital.model.Paciente;
 import br.pucminas.hospital.model.ProcedimentoCirurgico;
+import br.pucminas.hospital.model.ProfissionalSaude;
+import br.pucminas.hospital.model.SalaCirurgica;
 import br.pucminas.hospital.model.StatusProcedimento;
 import br.pucminas.hospital.repository.PacienteRepository;
 import br.pucminas.hospital.repository.ProcedimentoCirurgicoRepository;
 import br.pucminas.hospital.repository.ProfissionalSaudeRepository;
+import br.pucminas.hospital.repository.SalaCirurgicaRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -24,27 +27,35 @@ public class ProcedimentoCirurgicoService {
     private final ProcedimentoCirurgicoRepository procedimentos;
     private final ProfissionalSaudeRepository profissionais;
     private final PacienteRepository pacientes;
-    private final AgendaProfissional agenda;
+    private final SalaCirurgicaRepository salas;
+    private final VerificadorDeAgenda agenda;
 
     public ProcedimentoCirurgicoService(
             ProcedimentoCirurgicoRepository procedimentos,
             ProfissionalSaudeRepository profissionais,
             PacienteRepository pacientes,
-            AgendaProfissional agenda) {
+            SalaCirurgicaRepository salas,
+            VerificadorDeAgenda agenda) {
         this.procedimentos = procedimentos;
         this.profissionais = profissionais;
         this.pacientes = pacientes;
+        this.salas = salas;
         this.agenda = agenda;
     }
 
+    /** A sala é opcional; quando informada, fica reservada do início ao término previsto da cirurgia. */
     public ProcedimentoResponse agendar(Long cirurgiaoId, ProcedimentoRequest dados) {
-        Cirurgiao cirurgiao = obterCirurgiao(cirurgiaoId);
+        ProfissionalSaude profissional = obterProfissional(cirurgiaoId);
+        if (!(profissional instanceof Cirurgiao cirurgiao)) {
+            throw new ProfissionalIncompativelException(
+                    "O profissional " + profissional.getNome() + " não é habilitado para cirurgia.");
+        }
         Paciente paciente = pacientes.findById(dados.pacienteId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Paciente " + dados.pacienteId() + " não encontrado."));
-        if (!agenda.estaLivre(cirurgiaoId, dados.data(), dados.horario())) {
-            throw new ConflitoException("O cirurgião já possui um atendimento neste horário.");
-        }
+        SalaCirurgica sala = dados.salaId() == null ? null : salas.findById(dados.salaId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Sala cirúrgica " + dados.salaId() + " não encontrada."));
         ProcedimentoCirurgico procedimento = new ProcedimentoCirurgico(
                 cirurgiao,
                 paciente,
@@ -53,7 +64,9 @@ public class ProcedimentoCirurgicoService {
                 dados.terminoPrevisto(),
                 dados.descricao(),
                 dados.tipoCirurgia(),
-                dados.observacoesPreOperatorias());
+                dados.observacoesPreOperatorias(),
+                sala);
+        agenda.exigirDisponibilidade(procedimento);
         return ProcedimentoResponse.de(procedimentos.save(procedimento));
     }
 
@@ -90,10 +103,13 @@ public class ProcedimentoCirurgicoService {
         return ProcedimentoResponse.de(procedimento);
     }
 
-    private Cirurgiao obterCirurgiao(Long id) {
-        var profissional = profissionais.findById(id)
+    private ProfissionalSaude obterProfissional(Long id) {
+        return profissionais.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Profissional " + id + " não encontrado."));
-        if (!(profissional instanceof Cirurgiao cirurgiao)) {
+    }
+
+    private Cirurgiao obterCirurgiao(Long id) {
+        if (!(obterProfissional(id) instanceof Cirurgiao cirurgiao)) {
             throw new RegraNegocioException("Apenas cirurgiões possuem procedimentos cirúrgicos.");
         }
         return cirurgiao;
