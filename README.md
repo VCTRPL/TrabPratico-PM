@@ -26,7 +26,7 @@ cd sistema-hospitalar
 mvn spring-boot:run
 ```
 
-Com a API no ar, a tela de agendamento (`frontend/consultas.html`) já consome os endpoints. Os principais são:
+Com a API no ar, as telas de agendamento e filtros (`frontend/consultas.html`) e de indicadores (`frontend/indicadores.html`) já consomem os endpoints. Os principais são:
 
 | Método | Rota | Uso |
 |---|---|---|
@@ -35,8 +35,13 @@ Com a API no ar, a tela de agendamento (`frontend/consultas.html`) já consome o
 | POST | `/profissionais/{id}/procedimentos` | Agenda cirurgia com o cirurgião, opcionalmente reservando uma sala (`salaId`) |
 | POST / GET | `/salas-cirurgicas` | Cadastra e lista salas cirúrgicas |
 | GET | `/profissionais?data=&horario=` | Lista os profissionais livres no horário |
+| GET | `/atendimentos?pacienteId=&profissionalId=&modalidade=&situacao=&inicio=&fim=` | Filtra atendimentos (todos os parâmetros são opcionais e podem ser combinados) |
+| GET | `/atendimentos/emergencias?situacao=&profissionalId=` | Lista as emergências ordenadas por prioridade |
+| GET | `/indicadores/consultas-realizadas?inicio=&fim=` | Total de consultas realizadas no período, por modalidade e por dia |
+| GET | `/indicadores/atendimentos-por-modalidade?inicio=&fim=` | Quantidade de atendimentos (sem cancelados) por modalidade |
+| GET | `/indicadores/atendimentos-por-profissional?inicio=&fim=` | Quantidade de atendimentos (sem cancelados) por profissional |
 
-Conflitos de horário (profissional, paciente ou sala) retornam 409 e profissional incompatível com a especialidade ou modalidade retorna 422, sempre com o campo `mensagem` explicando o motivo.
+Parâmetros ausentes ou inválidos retornam 400, registros inexistentes retornam 404, conflitos de horário (profissional, paciente ou sala) retornam 409 e profissional incompatível com a especialidade ou modalidade retorna 422, sempre com o campo `mensagem` explicando o motivo.
 
 ## Integrantes
 
