@@ -173,9 +173,91 @@ class ApiCirurgiasInternacoesIntegrationTest {
         long quarto = criarQuarto(101, 1);
         internar(criarPaciente("111.111.111-11"), quarto).andExpect(status().isCreated());
 
-        internar(criarPaciente("222.222.222-22"), quarto).andExpect(status().isUnprocessableEntity());
+        internar(criarPaciente("222.222.222-22"), quarto)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensagem").value(
+                        "O quarto 101 não possui vagas: capacidade máxima de 1 paciente(s) atingida."));
 
         mvc.perform(get("/quartos").param("disponiveis", "true")).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get("/quartos/disponiveis")).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void listaQuartosDisponiveisParaInternacao() throws Exception {
+        long lotado = criarQuarto(101, 1);
+        criarQuarto(102, 3);
+        idDe(enviar("/quartos", quarto(201, "UTI", 2)));
+        internar(criarPaciente("111.111.111-11"), lotado);
+
+        mvc.perform(get("/quartos/disponiveis"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].numero").value(102))
+                .andExpect(jsonPath("$[0].vagasLivres").value(3))
+                .andExpect(jsonPath("$[1].numero").value(201));
+        mvc.perform(get("/quartos/disponiveis").param("tipo", "UTI"))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].numero").value(201));
+    }
+
+    @Test
+    void indicadoresDeOcupacaoDosQuartos() throws Exception {
+        long lotado = criarQuarto(101, 1);
+        long parcial = criarQuarto(102, 2);
+        criarQuarto(103, 2);
+        internar(criarPaciente("111.111.111-11"), lotado);
+        internar(criarPaciente("222.222.222-22"), parcial);
+
+        mvc.perform(get("/quartos/ocupacao"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalQuartos").value(3))
+                .andExpect(jsonPath("$.quartosDisponiveis").value(2))
+                .andExpect(jsonPath("$.quartosOcupados").value(1))
+                .andExpect(jsonPath("$.capacidadeTotal").value(5))
+                .andExpect(jsonPath("$.leitosOcupados").value(2))
+                .andExpect(jsonPath("$.leitosLivres").value(3))
+                .andExpect(jsonPath("$.taxaOcupacao").value(40.0))
+                .andExpect(jsonPath("$.porTipo.ENFERMARIA.quartos").value(3));
+    }
+
+    @Test
+    void historicoDeInternacoesDoPaciente() throws Exception {
+        long paciente = criarPaciente("111.111.111-11");
+        long primeira = idDe(internar(paciente, criarQuarto(101, 1)));
+        enviar("/internacoes/" + primeira + "/alta", "{\"dataAlta\":\"2026-11-04\"}").andExpect(status().isOk());
+        long medico = criarProfissional("CLINICO_GERAL", "CRM-H", null);
+        enviar("/internacoes", """
+                {"pacienteId":%d,"profissionalId":%d,"quartoId":%d,"dataEntrada":"2026-11-20"}
+                """.formatted(paciente, medico, criarQuarto(102, 1))).andExpect(status().isCreated());
+
+        mvc.perform(get("/internacoes/historico/" + paciente))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalInternacoes").value(2))
+                .andExpect(jsonPath("$.internadoAtualmente").value(true))
+                .andExpect(jsonPath("$.internacoes[0].quartoNumero").value(102))
+                .andExpect(jsonPath("$.internacoes[0].dataSaida").doesNotExist())
+                .andExpect(jsonPath("$.internacoes[1].quartoNumero").value(101))
+                .andExpect(jsonPath("$.internacoes[1].dataEntrada").value("2026-11-01"))
+                .andExpect(jsonPath("$.internacoes[1].dataSaida").value("2026-11-04"))
+                .andExpect(jsonPath("$.internacoes[1].dias").value(3));
+
+        mvc.perform(get("/internacoes").param("pacienteId", String.valueOf(paciente)))
+                .andExpect(jsonPath("$", hasSize(2)));
+        mvc.perform(get("/internacoes/historico/999999")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void reinternacaoNaoPodeComecarAntesDaAltaAnterior() throws Exception {
+        long paciente = criarPaciente("111.111.111-11");
+        long primeira = idDe(internar(paciente, criarQuarto(101, 1)));
+        enviar("/internacoes/" + primeira + "/alta", "{\"dataAlta\":\"2026-11-05\"}");
+        long medico = criarProfissional("CLINICO_GERAL", "CRM-R", null);
+
+        enviar("/internacoes", """
+                {"pacienteId":%d,"profissionalId":%d,"quartoId":%d,"dataEntrada":"2026-11-03"}
+                """.formatted(paciente, medico, criarQuarto(102, 1)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensagem").exists());
     }
 
     @Test
@@ -196,7 +278,10 @@ class ApiCirurgiasInternacoesIntegrationTest {
         long paciente = criarPaciente("111.111.111-11");
         internar(paciente, criarQuarto(101, 2)).andExpect(status().isCreated());
 
-        internar(paciente, criarQuarto(102, 2)).andExpect(status().isConflict());
+        internar(paciente, criarQuarto(102, 2))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensagem").value(
+                        "O paciente Maria Souza já está internado no quarto 101 desde 01/11/2026."));
     }
 
     @Test
