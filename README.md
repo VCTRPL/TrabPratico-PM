@@ -26,7 +26,7 @@ cd sistema-hospitalar
 mvn spring-boot:run
 ```
 
-Com a API no ar, as telas de agendamento e filtros (`frontend/consultas.html`) e de indicadores (`frontend/indicadores.html`) já consomem os endpoints. Os principais são:
+Com a API no ar, as telas de agendamento e filtros (`frontend/consultas.html`), de indicadores (`frontend/indicadores.html`), de internações (`frontend/internacoes.html`), de quartos (`frontend/quartos.html`) e de histórico (`frontend/historico.html`) já consomem os endpoints. Os principais são:
 
 | Método | Rota | Uso |
 |---|---|---|
@@ -40,8 +40,15 @@ Com a API no ar, as telas de agendamento e filtros (`frontend/consultas.html`) e
 | GET | `/indicadores/consultas-realizadas?inicio=&fim=` | Total de consultas realizadas no período, por modalidade e por dia |
 | GET | `/indicadores/atendimentos-por-modalidade?inicio=&fim=` | Quantidade de atendimentos (sem cancelados) por modalidade |
 | GET | `/indicadores/atendimentos-por-profissional?inicio=&fim=` | Quantidade de atendimentos (sem cancelados) por profissional |
+| POST | `/internacoes` | Interna o paciente em um quarto com vaga (ocupa a vaga) |
+| POST | `/internacoes/{id}/alta` | Registra a alta (`dataAlta` opcional, padrão hoje) e libera a vaga do quarto |
+| GET | `/internacoes?ativas=&pacienteId=&quartoId=` | Lista as internações, da entrada mais recente para a mais antiga |
+| GET | `/internacoes/historico/{pacienteId}` | Histórico de internações do paciente: entrada, saída, quarto e dias de permanência |
+| POST / PUT / GET | `/quartos` | Cadastra, edita e lista quartos (`?disponiveis=true&tipo=`) |
+| GET | `/quartos/disponiveis?tipo=` | Quartos disponíveis para internação (com vaga) |
+| GET | `/quartos/ocupacao` | Indicadores: quartos disponíveis e ocupados, leitos livres e taxa de ocupação, no geral e por tipo |
 
-Parâmetros ausentes ou inválidos retornam 400, registros inexistentes retornam 404, conflitos de horário (profissional, paciente ou sala) retornam 409 e profissional incompatível com a especialidade ou modalidade retorna 422, sempre com o campo `mensagem` explicando o motivo.
+Parâmetros ausentes ou inválidos retornam 400, registros inexistentes retornam 404, conflitos de horário (profissional, paciente ou sala), quarto sem vagas (`QuartoSemVagasException`) e paciente já internado no período retornam 409 e profissional incompatível com a especialidade ou modalidade retorna 422, sempre com o campo `mensagem` explicando o motivo.
 
 ## Integrantes
 

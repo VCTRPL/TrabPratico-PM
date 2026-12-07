@@ -1,5 +1,6 @@
 package br.pucminas.hospital.model;
 
+import br.pucminas.hospital.exception.QuartoSemVagasException;
 import br.pucminas.hospital.exception.RegraNegocioException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -78,11 +79,18 @@ public class Quarto {
         return ocupacaoAtual;
     }
 
-    /** Visível só no pacote: a vaga é ocupada ao criar uma {@link Internacao}. */
+    public int vagasLivres() {
+        return capacidadeMaxima - ocupacaoAtual;
+    }
+
+    /**
+     * Visível só no pacote: a vaga é ocupada ao criar uma {@link Internacao}.
+     *
+     * @throws QuartoSemVagasException se o quarto já está na capacidade máxima
+     */
     void ocuparVaga() {
         if (!temVaga()) {
-            throw new RegraNegocioException("O quarto " + numero + " não está disponível: capacidade máxima de "
-                    + capacidadeMaxima + " paciente(s) atingida.");
+            throw new QuartoSemVagasException(numero, capacidadeMaxima);
         }
         ocupacaoAtual++;
         recalcularSituacao();

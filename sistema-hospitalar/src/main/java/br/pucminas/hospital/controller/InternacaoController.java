@@ -1,6 +1,7 @@
 package br.pucminas.hospital.controller;
 
 import br.pucminas.hospital.dto.AltaRequest;
+import br.pucminas.hospital.dto.HistoricoInternacoesResponse;
 import br.pucminas.hospital.dto.InternacaoAtualizacaoRequest;
 import br.pucminas.hospital.dto.InternacaoRequest;
 import br.pucminas.hospital.dto.InternacaoResponse;
@@ -35,9 +36,19 @@ public class InternacaoController {
         return service.internar(dados);
     }
 
+    /** Filtros opcionais: {@code ?ativas=true}, {@code ?pacienteId=1}, {@code ?quartoId=2}. */
     @GetMapping
-    public List<InternacaoResponse> listar(@RequestParam(required = false) Boolean ativas) {
-        return service.listar(ativas);
+    public List<InternacaoResponse> listar(
+            @RequestParam(required = false) Boolean ativas,
+            @RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) Long quartoId) {
+        return service.listar(ativas, pacienteId, quartoId);
+    }
+
+    /** Histórico de internações de um paciente (entrada, saída e quarto). */
+    @GetMapping("/historico/{pacienteId}")
+    public HistoricoInternacoesResponse historico(@PathVariable Long pacienteId) {
+        return service.historico(pacienteId);
     }
 
     @GetMapping("/{id}")
@@ -50,6 +61,7 @@ public class InternacaoController {
         return service.atualizar(id, dados);
     }
 
+    /** Registra a alta e libera a vaga do quarto. Sem corpo (ou sem {@code dataAlta}), usa a data de hoje. */
     @PostMapping("/{id}/alta")
     public InternacaoResponse darAlta(@PathVariable Long id, @RequestBody(required = false) AltaRequest dados) {
         return service.darAlta(id, dados == null ? null : dados.dataAlta());

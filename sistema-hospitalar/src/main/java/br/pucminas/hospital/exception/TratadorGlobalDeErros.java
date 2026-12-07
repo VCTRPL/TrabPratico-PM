@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -28,7 +29,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  *       {@link IllegalArgumentException};</li>
  *   <li>404: {@link RecursoNaoEncontradoException};</li>
  *   <li>409: {@link ConflitoException} e subclasses, como {@link AtendimentoIndisponivelException}
- *       (horário ocupado);</li>
+ *       (horário ocupado) e {@link QuartoSemVagasException} (quarto lotado), e conflitos de concorrência;</li>
  *   <li>422: {@link RegraNegocioException} e subclasses, como {@link ProfissionalIncompativelException};</li>
  *   <li>500: qualquer outro erro, sem expor detalhes internos.</li>
  * </ul>
@@ -62,6 +63,13 @@ public class TratadorGlobalDeErros extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErroResponse> tratarIntegridade(DataIntegrityViolationException ex) {
         return resposta(HttpStatus.CONFLICT, "Operação viola a integridade dos dados: o registro está duplicado ou em uso.");
+    }
+
+    /** Duas operações alteraram o mesmo registro ao mesmo tempo (ex.: duas internações na última vaga do quarto). */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ErroResponse> tratarConcorrencia(OptimisticLockingFailureException ex) {
+        return resposta(HttpStatus.CONFLICT,
+                "O registro foi alterado por outra operação ao mesmo tempo. Atualize a página e tente novamente.");
     }
 
     @ExceptionHandler(Exception.class)
