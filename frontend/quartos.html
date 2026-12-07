@@ -10,7 +10,40 @@
 <header><h1>Sistema Hospitalar</h1><nav><a href="index.html">Início</a><a href="pacientes.html">Pacientes</a><a href="profissionais.html">Profissionais</a><a href="consultas.html">Consultas</a><a href="internacoes.html">Internações</a><a href="quartos.html" class=ativo>Quartos</a><a href="historico.html">Histórico</a><a href="indicadores.html">Indicadores</a></nav></header>
 <main>
 <h2>Quartos</h2>
-<section class="card"><form><label>Número de identificação<input type="text"></label><label>Andar<input type="number"></label><label>Capacidade máxima<input type="number"></label><label>Situação atual<select><option>Selecione</option><option>Disponível</option><option>Ocupado</option></select></label><div class="acoes"><button type="button">Salvar quarto</button><button type="reset" class="sec">Limpar</button></div></form></section><section class="card"><table><thead><tr><th>Número</th><th>Andar</th><th>Capacidade</th><th>Ocupação</th><th>Situação</th><th>Ações</th></tr></thead><tbody><tr><td>101</td><td>1</td><td>2</td><td>1/2</td><td>Disponível</td><td><button type="button" class="sec">Editar</button> <button type="button" class="perigo">Excluir</button></td></tr><tr><td>102</td><td>1</td><td>1</td><td>1/1</td><td>Ocupado</td><td><button type="button" class="sec">Editar</button> <button type="button" class="perigo">Excluir</button></td></tr></tbody></table></section>
+<div id="mensagem" class="alerta oculto" role="alert"></div>
+<div class="painel">
+<div class="card"><strong id="ind-total">—</strong>Quartos cadastrados</div>
+<div class="card"><strong id="ind-disponiveis">—</strong>Disponíveis para internação</div>
+<div class="card"><strong id="ind-ocupados">—</strong>Ocupados (lotados)</div>
+<div class="card"><strong id="ind-leitos">—</strong>Leitos livres</div>
+<div class="card"><strong id="ind-taxa">—</strong>Taxa de ocupação</div>
+</div>
+<section class="card">
+<h3>Ocupação por tipo de quarto</h3>
+<table><thead><tr><th>Tipo</th><th>Quartos</th><th>Disponíveis</th><th>Ocupados</th><th>Leitos livres</th></tr></thead><tbody id="por-tipo"><tr><td colspan="5">Carregando...</td></tr></tbody></table>
+</section>
+<section class="card">
+<h3 id="titulo-form">Cadastrar quarto</h3>
+<form id="form-quarto">
+<input type="hidden" id="quarto-id">
+<label>Número de identificação<input type="number" id="numero" min="1" required></label>
+<label>Andar<input type="number" id="andar" required></label>
+<label>Tipo<select id="tipo" required><option value="">Selecione</option><option value="ENFERMARIA">Enfermaria</option><option value="APARTAMENTO">Apartamento</option><option value="UTI">UTI</option><option value="ISOLAMENTO">Isolamento</option></select></label>
+<label>Capacidade máxima (leitos)<input type="number" id="capacidade" min="1" required></label>
+<p class="nota largo">A situação (disponível/ocupado) é calculada automaticamente pela ocupação: o quarto fica ocupado quando atinge a capacidade máxima e volta a ficar disponível na alta.</p>
+<div class="acoes"><button type="submit" id="salvar">Salvar quarto</button> <button type="reset" class="sec">Limpar</button></div>
+</form>
+</section>
+<section class="card">
+<h3>Quartos cadastrados</h3>
+<div class="filtro-inline">
+<label><input type="checkbox" id="so-disponiveis"> Somente disponíveis para internação</label>
+<label>Tipo <select id="filtro-tipo"><option value="">Todos</option><option value="ENFERMARIA">Enfermaria</option><option value="APARTAMENTO">Apartamento</option><option value="UTI">UTI</option><option value="ISOLAMENTO">Isolamento</option></select></label>
+</div>
+<table><thead><tr><th>Número</th><th>Andar</th><th>Tipo</th><th>Capacidade</th><th>Ocupação</th><th>Vagas</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="lista"><tr><td colspan="8">Carregando...</td></tr></tbody></table>
+</section>
 </main>
+<script src="comum.js"></script>
+<script src="quartos.js"></script>
 </body>
 </html>

@@ -12,3 +12,8 @@ h3{margin:0 0 12px;font-size:16px;color:#0b5394}.oculto{display:none!important}
 .painel{margin-bottom:20px}.nota{margin:-4px 0 12px;font-size:13px;color:#64748b}
 .barras{display:grid;gap:10px}.barra{display:grid;grid-template-columns:130px 1fr 48px;align-items:center;gap:10px;font-size:14px}.barra .trilho{background:#e8eef5;border-radius:4px;height:18px;overflow:hidden}.barra .preenchido{background:#0b5394;height:100%}.barra strong{text-align:right}
 .prioridade{font-weight:bold}.prioridade.CRITICA{color:#991b1b}.prioridade.ALTA{color:#c2410c}.prioridade.MODERADA{color:#a16207}.prioridade.BAIXA{color:#166534}
+.etiqueta{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:bold}.etiqueta.DISPONIVEL,.etiqueta.ativa{background:#e7f6ec;color:#166534}.etiqueta.OCUPADO{background:#fde8e8;color:#991b1b}.etiqueta.encerrada{background:#e8eef5;color:#475569}
+.filtro-inline{display:flex;gap:16px;align-items:center;margin-bottom:12px;font-size:14px}.filtro-inline label{flex-direction:row;align-items:center;gap:6px}
+.ocupacao{background:#e8eef5;border-radius:4px;height:8px;overflow:hidden;margin-top:4px;min-width:80px}.ocupacao div{background:#0b5394;height:100%}
+td button+button{margin-left:4px}
+form .nota{grid-column:1/-1;margin:0}
