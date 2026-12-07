@@ -22,7 +22,7 @@ public record QuartoResponse(
                 quarto.getTipo(),
                 quarto.getCapacidadeMaxima(),
                 quarto.ocupacaoAtual(),
-                quarto.getCapacidadeMaxima() - quarto.ocupacaoAtual(),
+                quarto.vagasLivres(),
                 quarto.getSituacao());
     }
 }

@@ -1,5 +1,6 @@
 package br.pucminas.hospital.controller;
 
+import br.pucminas.hospital.dto.OcupacaoQuartosResponse;
 import br.pucminas.hospital.dto.QuartoRequest;
 import br.pucminas.hospital.dto.QuartoResponse;
 import br.pucminas.hospital.model.TipoQuarto;
@@ -38,6 +39,18 @@ public class QuartoController {
     public List<QuartoResponse> listar(
             @RequestParam(required = false) Boolean disponiveis, @RequestParam(required = false) TipoQuarto tipo) {
         return service.listar(disponiveis, tipo);
+    }
+
+    /** Quartos disponíveis para internação (com vaga). Filtro opcional: {@code ?tipo=UTI}. */
+    @GetMapping("/disponiveis")
+    public List<QuartoResponse> disponiveis(@RequestParam(required = false) TipoQuarto tipo) {
+        return service.disponiveisParaInternacao(tipo);
+    }
+
+    /** Indicadores: quantidade de quartos disponíveis e ocupados, leitos livres e taxa de ocupação. */
+    @GetMapping("/ocupacao")
+    public OcupacaoQuartosResponse ocupacao() {
+        return service.ocupacao();
     }
 
     @GetMapping("/{id}")

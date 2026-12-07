@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 /** Internação de um paciente em um quarto. Exige paciente e quarto com vaga (RN4) e ocupa a vaga até a alta. */
 @Entity
@@ -95,6 +96,21 @@ public class Internacao {
         if (estaAtiva()) {
             quarto.liberarVaga();
         }
+    }
+
+    /**
+     * Indica se esta internação ocupa o paciente em algum dia a partir de {@code dataEntrada}. Uma nova internação
+     * começa em {@code dataEntrada} e fica em aberto até a alta, então há conflito quando esta ainda está ativa ou
+     * só recebeu alta depois daquela data (alta e nova entrada no mesmo dia são permitidas).
+     */
+    public boolean conflitaComEntradaEm(LocalDate dataEntrada) {
+        return estaAtiva() || dataEfetivaAlta.isAfter(dataEntrada);
+    }
+
+    /** Dias de permanência até a alta, ou até {@code hoje} se ainda estiver internado. */
+    public long diasDePermanencia(LocalDate hoje) {
+        LocalDate fim = estaAtiva() ? hoje : dataEfetivaAlta;
+        return Math.max(0, ChronoUnit.DAYS.between(dataEntrada, fim));
     }
 
     public boolean estaAtiva() {
